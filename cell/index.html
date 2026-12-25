@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="fr-CA"><head><meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<title>Devine la toune</title>
+<meta name="claude:search" content="Jeu musical de party pour un échange de cadeaux, façon blind test ou quiz musical, pensé pour l’animateur. Une personne à la fois à l’écran, un grand vinyle qui joue un court extrait, la réponse à dévoiler, puis deux gros boutons, Raté et Trouvé, qui amènent la personne suivante. Liste des noms, ordre au hasard, chansons de rechange et annulation. Fond rouge des Fêtes.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Shrikhand&family=Figtree:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--red:#b5172f;--deep:#8c0d22;--snow:#fff4ee;--ink:#22100f;--pink:#ffb3b8;--pine:#0f5a43}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--red);color:var(--snow);font:500 17px/1.4 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Shrikhand,Georgia,serif;font-weight:400;line-height:1.05;margin:0}
+p{margin:0}
+button{font:800 16px/1.2 Figtree,system-ui,sans-serif;border:0;border-radius:999px;min-height:46px;padding:10px 18px;cursor:pointer;background:var(--deep);color:var(--snow);touch-action:manipulation}
+.w{background:var(--snow);color:var(--ink)}
+:focus-visible{outline:4px solid var(--pink);outline-offset:3px}
+[hidden]{display:none!important}
+section{max-width:600px;margin:auto;padding:12px 16px 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#play{height:100%;min-height:540px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+.bar{align-self:stretch;display:flex;justify-content:space-between;gap:8px}
+#who{font-size:clamp(40px,12.5vw,72px);margin-top:4px}#pos{color:#ffd9d9}
+#dw{flex:1 1 0;min-height:130px;align-self:stretch;display:grid;place-items:center;container-type:size}
+#db{position:relative;width:min(100cqw,100cqh,400px);aspect-ratio:1}
+#open{position:absolute;inset:0;border-radius:50%}
+#disc{position:absolute;inset:0;width:100%;border-radius:50%;padding:0;background:conic-gradient(var(--snow) calc(var(--p,0)*1%),var(--deep) 0)}
+#disc .v{position:absolute;inset:9px;border-radius:50%;background:conic-gradient(from 20deg,#fff0 0 8%,#ffffff2e 13%,#fff0 19% 50%,#fff0 58%,#ffffff2e 63%,#fff0 69%),repeating-radial-gradient(circle,#1b0c0c 0 3px,#2e1817 4px 5px)}
+.on .v{animation:s 2.6s linear infinite}@keyframes s{to{transform:rotate(1turn)}}
+#disc .l{position:absolute;inset:29%;border-radius:50%;background:var(--snow);display:grid;place-items:center;color:var(--red)}
+#disc svg{width:50%;height:50%;fill:currentColor}
+#msg{font-size:15px}
+#ans{align-self:stretch;min-height:76px;border-radius:18px;padding:10px 18px;display:grid;place-content:center;font-weight:700}
+#ans b{display:block;font:400 25px/1.1 Shrikhand,Georgia,serif;color:var(--red);margin-bottom:3px}
+#ans.shut{background:none;color:var(--snow);border:2px dashed var(--pink);font-weight:800}
+.go{align-self:stretch;display:grid;grid-template-columns:1fr 1.5fr;gap:10px}
+.go button{min-height:72px;border-radius:20px;font-size:22px}#yes{background:var(--pine)}
+</style>
+<section id="play">
+<div class="bar"><button id="menu">Liste</button><button id="undo">Annuler</button><button id="skip">Passer</button></div>
+<div><h1 id="who"></h1><p id="pos"></p></div>
+<div id="dw"><div id="db"><button id="disc" aria-label="Jouer l’extrait"><span class="v"></span><span class="l"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="ico" d="M7 4v16l13-8z"/></svg></span></button><a id="open" target="_blank" rel="noopener" aria-label="Jouer l’extrait" hidden></a></div></div>
+<p id="msg" role="status"></p>
+<button id="other">Autre chanson</button>
+<button id="ans" class="w shut"></button>
+<div class="go"><button id="no">Raté</button><button id="yes">Trouvé!</button></div>
+</section>
+<style>
+#list h1,#end h1{font-size:40px;margin:20px 0 8px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#names{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+#names.songs{grid-template-columns:1fr}
+#names button{background:var(--snow);color:var(--ink);border-radius:14px;min-height:58px;padding:9px 14px;text-align:left}
+#names small{display:block;font-weight:700;font-size:14px;margin-top:2px}
+#names .ok{background:var(--pine);color:var(--snow)}#names .no{background:var(--deep);color:var(--snow)}#names .now{outline:4px solid var(--pink)}
+#secs{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:0 0 14px}#secs button{padding:8px 14px}#secs [aria-pressed=true]{background:var(--snow);color:var(--ink)}
+</style>
+<section id="list" hidden>
+<div class="bar"><button class="w" id="back">Retour au jeu</button></div>
+<h1>Liste</h1><p>Touche un nom pour le faire passer tout de suite.</p>
+<div class="tools"><button id="mix">Mélanger</button><button id="songs">Voir les chansons</button><button id="reset">Recommencer</button></div>
+<div id="secs" role="group" aria-label="Durée de l’extrait"></div>
+<div id="names"></div>
+</section>
+<section id="end" hidden>
+<div class="bar"><button id="menu2">Liste</button><button id="undo2">Annuler</button></div>
+<h1>Tout le monde est passé!</h1><p id="score"></p>
+<div class="tools"><button class="w" id="again">Redonner une chance aux ratés</button></div>
+</section>
+<script>
+{
+// Chansons : [titre, artiste, année de sortie, id Apple Music, adresse de l'extrait]
+const S={
+"amour":["All You Need Is Love", "The Beatles", 1967, 1441163780, "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/d8/5e/48/d85e48bb-faa1-83c4-acfd-9579483eadd8/mzaf_6692474015681258829.plus.aac.p.m4a"],
+"loin":["Loin d’ici", "Boule Noire", 1977, 302683225, "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview115/v4/74/6a/28/746a2882-dc2d-1eef-3cdb-d5a7970465f7/mzaf_14386970761467268270.plus.aac.p.m4a"],
+"imag":["Imagine", "John Lennon", 1971, 1440853776, "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/7d/4e/8c/7d4e8ced-a37b-fab9-c66a-f3b4d6f043cb/mzaf_1566428042492234227.plus.aac.p.m4a"],
+"alive":["Stayin’ Alive", "Bee Gees", 1977, 1445669633, "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/36/ed/d6/36edd6a5-2093-3aea-43f3-318f2b75373b/mzaf_14646237435212422067.plus.aac.p.m4a"],
+"whats":["What’s Up?", "4 Non Blondes", 1992, 1440902348, "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/d6/b1/ba/d6b1bac8-db47-6e68-42fb-6c71344b7859/mzaf_2727107394061003141.plus.aac.p.m4a"],
+"zomb":["Zombie", "The Cranberries", 1994, 1440735264, "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/a9/ac/85/a9ac858e-27d1-3954-18cb-515719b940cf/mzaf_6481412567419038094.plus.aac.p.m4a"],
+"celine":["Pour que tu m’aimes encore", "Céline Dion", 1995, 203133177, "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/34/32/ca/3432ca69-bd1e-1800-a5ad-196fd979f4a1/mzaf_16220756755452262725.plus.aac.p.m4a"],
+"wanna":["Wannabe", "Spice Girls", 1996, 1573849255, "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/db/cb/c6/dbcbc688-8277-b365-8deb-1da3c30da079/mzaf_7842872759474974048.plus.aac.p.m4a"],
+"maca":["Macarena (Bayside Boys Remix)", "Los del Río", 1995, 258647008, "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/b2/f0/2a/b2f02a99-3339-5625-9990-773271169fa3/mzaf_1478085364092991906.plus.aac.p.m4a"],
+"barb":["Barbie Girl", "Aqua", 1997, 1440768563, "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/f9/c1/87/f9c1874a-1b21-f4ba-40d2-3cccfbab8103/mzaf_3562495998817016226.plus.aac.p.m4a"],
+"shak":["Whenever, Wherever", "Shakira", 2001, 1593887503, "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/56/8b/a5/568ba575-4b67-00fc-aaee-53488d49547d/mzaf_13992039227019046827.plus.aac.p.m4a"],
+"kyl":["Can’t Get You Out of My Head", "Kylie Minogue", 2001, 726320692, "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/61/4d/37/614d37a5-4ee8-48aa-c302-3550a2abf0e0/mzaf_2068714512784676202.plus.aac.p.m4a"],
+"avril":["Complicated", "Avril Lavigne", 2002, 315025823, "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/d5/82/55/d58255cd-4bd1-c339-1584-591e9d1305ee/mzaf_14546367220838781682.plus.aac.p.m4a"],
+"bey":["Crazy in Love", "Beyoncé et Jay-Z", 2003, 201274644, "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/7a/7f/b3/7a7fb397-c707-f7a6-93be-1db3cd1c7fcb/mzaf_10719026518601275807.plus.aac.p.m4a"],
+"star":["Et c’est pas fini", "Les Académiciens (Star Académie)", 2003, 1600618778, "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/51/2d/46/512d4623-f607-0179-1f9d-ad6040dddcc3/mzaf_13314932368397942680.plus.aac.p.m4a"],
+"blind":["Blinding Lights", "The Weeknd", 2019, 1499378607, "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/19/d6/60/19d660ff-e3a9-8377-15a3-ce4b28e89cac/mzaf_18422426156481158187.plus.aac.p.m4a"],
+"apt":["APT.", "ROSÉ et Bruno Mars", 2024, 1773452221, "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/7a/15/38/7a1538f3-f41a-a2eb-0f24-8eb6712ee043/mzaf_7740628412097685267.plus.aac.p.m4a"],
+"cali":["California Dreamin’", "The Mamas & the Papas", 1965, 1440796325, "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/21/30/9a/21309af6-0458-39c9-f420-22bb0f0ac11b/mzaf_5048935370131739463.plus.aac.p.m4a"],
+"sanf":["San Francisco (Be Sure to Wear Flowers in Your Hair)", "Scott McKenzie", 1967, 352008332, "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/8b/ad/df/8baddf4f-91c4-672c-5bc9-34418847cb1b/mzaf_13312388806957730263.plus.aac.p.m4a"],
+"surv":["I Will Survive", "Gloria Gaynor", 1978, 1443818368, "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e7/40/66/e74066a0-d000-1896-cd2e-7b2bc97393ad/mzaf_6935563640938257821.plus.aac.p.m4a"],
+"ymca":["Y.M.C.A.", "Village People", 1978, 1443926626, "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/ba/d4/f8/bad4f867-7741-8f3f-720a-a41835e0bf72/mzaf_7671034670120278334.plus.aac.p.m4a"],
+"bill":["Billie Jean", "Michael Jackson", 1982, 269573364, "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/dc/bc/8a/dcbc8a3e-4ce1-c00d-cc02-eda2212053c7/mzaf_8347559338388601510.plus.aac.p.m4a"],
+"brit":["…Baby One More Time", "Britney Spears", 1998, 268284600, "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/49/2d/12/492d127a-ae83-a0cd-97b6-10d34d4a56f5/mzaf_694336938043858459.plus.aac.p.m4a"],
+"monk":["Dance Monkey", "Tones And I", 2019, 1475546088, "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/45/72/4f/45724fc8-2e85-d5b1-dda0-775958e9b692/mzaf_1626542530959622659.plus.aac.p.m4a"],
+"feel":["Can’t Stop the Feeling!", "Justin Timberlake (Trolls)", 2016, 1110121977, "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/3c/cb/2b/3ccb2bf8-cefd-d732-ea95-58a87efbd4d5/mzaf_16981953923593124938.plus.aac.p.m4a"],
+"psy":["Gangnam Style", "PSY", 2012, 1445144527, "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/00/53/c6/0053c6f7-6342-7a3d-37c5-60b896948bdb/mzaf_10727579274479911915.plus.aac.p.m4a"],
+"esp":["Espresso", "Sabrina Carpenter", 2024, 1744253558, "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/48/14/5f/48145fa9-a5b6-32a0-45e8-05af48e52b9c/mzaf_6315924685303002328.plus.aac.p.m4a"],
+"birds":["Birds of a Feather", "Billie Eilish", 2024, 1739659142, "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/34/31/d3/3431d34e-847f-5d66-df83-0bce688d997e/mzaf_18106743962423782018.plus.aac.p.m4a"],
+"cruel":["Cruel Summer", "Taylor Swift", 2019, 1468058171, "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/44/af/81/44af8168-9609-1b85-5048-ada08dceacf3/mzaf_1341699644335558812.plus.aac.p.m4a"],
+"harry":["As It Was", "Harry Styles", 2022, 1615585008, "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/67/10/16/67101606-3869-ca44-6c03-e13d6322cb51/mzaf_1135399237022217274.plus.aac.p.m4a"],
+"flow":["Flowers", "Miley Cyrus", 2023, 1674691586, "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/68/9e/f7/689ef7fe-14fe-a846-c87f-7d3b2d6344b1/mzaf_4167137058064023087.plus.aac.p.m4a"],
+"oph":["The Fate of Ophelia", "Taylor Swift", 2025, 1838810951, "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/58/ca/29/58ca29ec-4854-b775-438c-a0020ac521ac/mzaf_9238080333727224352.plus.aac.p.m4a"],
+"ord":["Ordinary", "Alex Warren", 2025, 1817735163, "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/0e/3f/34/0e3f3459-29b9-6a9d-d940-4f0bf8cdce46/mzaf_17490795613422835871.plus.aac.p.m4a"],
+"beau":["Beautiful Things", "Benson Boone", 2024, 1724488124, "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/4d/d5/00/4dd5006f-ee02-c3f1-94db-0ed4b8dd68f1/mzaf_14250561294796027079.plus.aac.p.m4a"],
+"gold":["Golden", "HUNTR/X (KPop Demon Hunters)", 2025, 1824324836, "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/2d/6d/35/2d6d35ee-c766-a96f-8b20-5ac7b714a7b1/mzaf_9531979540111614014.plus.aac.p.m4a"],
+"smile":["Die With a Smile", "Lady Gaga et Bruno Mars", 2024, 1762656732, "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/07/6a/99/076a99ed-b946-431b-6f1f-54fa187ca5bd/mzaf_8102882277995122875.plus.aac.p.m4a"],
+"beli":["Believer", "Imagine Dragons", 2017, 1411628233, "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/c0/3f/36/c03f367a-b66b-fd0a-a54c-30f8250c4410/mzaf_12768434238801682952.plus.aac.p.m4a"],
+"bruno":["Ne parlons pas de Bruno", "Encanto", 2021, 1594753130, "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/82/70/52/827052ae-d051-5182-b552-6207a4aaa18c/mzaf_6040742917355074042.plus.aac.p.m4a"],
+"lava":["Steve’s Lava Chicken", "Jack Black (Minecraft, le film)", 2025, 1801499708, "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/5e/f3/fe/5ef3fe8e-aec9-e10e-1b82-e28a8eb05c22/mzaf_7246062164852597641.plus.aac.p.m4a"],
+"soda":["Soda Pop", "Saja Boys (KPop Demon Hunters)", 2025, 1820264147, "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/9c/77/47/9c77475f-bbd8-a691-d45e-b759a8a52912/mzaf_7746732510469093884.plus.aac.p.m4a"],
+"neige":["Libérée, délivrée", "Anaïs Delva (La Reine des neiges)", 2013, 1440634679, "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/31/9e/11/319e1146-8c70-7dae-0e67-db2b3f87489f/mzaf_3684384476401495972.plus.aac.p.m4a"],
+"mary":["Proud Mary", "Creedence Clearwater Revival", 1969, 1440955828, "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/77/5e/0c/775e0ce3-3e3a-d19b-7563-b50949a1d1a5/mzaf_17636546460817317633.plus.aac.p.m4a"],
+"abba":["Dancing Queen", "ABBA", 1976, 1422648513, "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/ec/b1/63/ecb163bc-aff2-4dd2-d40b-c044f0b9fa4d/mzaf_4358783485405794088.plus.aac.p.m4a"],
+"nirv":["Smells Like Teen Spirit", "Nirvana", 1991, 1440783625, "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/65/49/4e/65494e02-b6d3-26d8-6b0c-9bd98dcf4d5d/mzaf_7665413316386155700.plus.aac.p.m4a"],
+"bsb":["I Want It That Way", "Backstreet Boys", 1999, 283567164, "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/12/cd/f8/12cdf81c-f174-cd45-9a56-9b2388df9e63/mzaf_2642298639219088626.plus.aac.p.m4a"],
+"hey":["Hey Ya!", "Outkast", 2003, 1774799818, "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/7b/90/59/7b9059ba-a8f2-2540-5bbb-d63a178bd8ce/mzaf_1797078659976130902.plus.aac.p.m4a"],
+"dege":["Dégénérations", "Mes Aïeux", 2004, 254869658, "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/a7/e9/12/a7e912f7-2405-863b-d435-153b0bda7fd2/mzaf_695036037373595327.plus.aac.p.m4a"],
+"shake":["Shake It Off", "Taylor Swift", 2014, 1440936016, "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/04/86/32/048632f7-a5c5-0f5d-6213-a9e89c3a99b3/mzaf_8458239339293825693.plus.aac.p.m4a"],
+"upt":["Uptown Funk", "Mark Ronson et Bruno Mars", 2014, 943946671, "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/91/99/1f/91991fe5-aa77-87e4-edbc-6d68c95e5f18/mzaf_10685317694850942114.plus.aac.p.m4a"],
+"shark":["Baby Shark", "Pinkfong", 2017, 1326203085, "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/a9/98/42/a99842bc-1b61-319d-1e6b-a8b00b4202cd/mzaf_8654180912987420194.plus.aac.p.m4a"]};
+// Personnes : [nom, chanson, rang de la chanson de rechange la plus proche]
+const P=[
+["Hermann", "alive", 4],
+["JP", "loin", 0],
+["Marie", "imag", 3],
+["Hélène", "abba", 4],
+["Tristan", "bill", 7],
+["Alexandre", "zomb", 7],
+["Joséanne", "celine", 7],
+["Maïa", "wanna", 7],
+["Sébastien", "maca", 7],
+["Marie-Laure", "barb", 7],
+["Gabrielle", "bsb", 8],
+["Marie-Christine", "brit", 8],
+["Caroline", "avril", 8],
+["Stéphanie", "bey", 10],
+["Jessica", "star", 10],
+["Marius", "blind", 13],
+["Mila", "apt", 15],
+["Elodie", "upt", 16],
+["Laura", "esp", 14],
+["Jolie", "birds", 14],
+["Eva", "cruel", 14],
+["Elie", "harry", 14],
+["Camille", "flow", 14],
+["Stella (la grande)", "shake", 14],
+["Marion", "ord", 14],
+["Elias", "beau", 14],
+["Romy", "gold", 14],
+["Charlotte", "smile", 14],
+["LJ", "beli", 14],
+["Louise", "bruno", 16],
+["Paul", "lava", 16],
+["Penelope", "soda", 16],
+["Stella (la petite)", "neige", 16]];
+// Chansons de rechange : [chanson, rang]
+const R=[
+["amour", 0],
+["cali", 1],
+["sanf", 2],
+["mary", 3],
+["surv", 4],
+["ymca", 5],
+["nirv", 6],
+["whats", 7],
+["shak", 8],
+["kyl", 9],
+["hey", 10],
+["dege", 11],
+["psy", 12],
+["feel", 13],
+["monk", 14],
+["oph", 15],
+["shark", 16]];
+const $=i=>document.getElementById(i),KEY='devine-la-toune-v1',all=P.map((_,i)=>i),HOST=P.findIndex(p=>p[0]==='Marius');
+// q : ordre des personnes qui restent. done : 'ok' ou 'no'. swap : chanson de rechange. hist : pour annuler.
+let st={q:[...all],done:{},swap:{},sec:10,hist:[],v:4},links=false,tick=0,run=0,shown=false,songs=false,page='play',src='';
+const load=d=>{if(!d||!d.done)return;
+  if(d.v===4)st={...st,...d};
+  else{const done={};for(const i in d.done)done[i]='ok';st={...st,done,swap:d.v===3?d.swap:{},sec:d.sec||10,q:all.filter(i=>!done[i])}}};
+try{load(JSON.parse(localStorage.getItem(KEY)))}catch{}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch{}};
+const song=i=>S[st.swap[i]??P[i][1]];
+const audio=new Audio();audio.preload='auto';
+const PLAY='M7 4v16l13-8z',STOP='M6 6h12v12H6z';
+
+function stop(){run++;clearInterval(tick);audio.pause();$('disc').classList.remove('on');$('ico').setAttribute('d',PLAY);$('disc').setAttribute('aria-label','Jouer l’extrait')}
+// Chaque geste passe par ici : on garde l'état d'avant pour pouvoir l'annuler.
+function act(label,f){st.hist=[...st.hist,{label,q:[...st.q],done:{...st.done},swap:{...st.swap}}].slice(-40);f();shown=false;stop();save();go('play')}
+function undo(){const h=st.hist.pop();if(!h)return;st.q=h.q;st.done=h.done;st.swap=h.swap;shown=false;stop();save();go('play')}
+function go(p){page=p==='play'&&!st.q.length?'end':p;if(page!=='play')stop();for(const s of['play','list','end'])$(s).hidden=s!==page;draw();scrollTo(0,0)}
+function draw(){
+  const last=st.hist.at(-1);for(const u of['undo','undo2']){$(u).hidden=false;$(u).style.visibility=last?'':'hidden';$(u).setAttribute('aria-label',last?'Annuler '+last.label:'Annuler')}
+  if(page==='play'){
+    const i=st.q[0],s=song(i),n=st.q[1];
+    $('who').textContent=P[i][0];$('pos').textContent=(P.length-st.q.length+1)+' sur '+P.length+(n===undefined?', dernière personne':'. Ensuite : '+P[n][0]);
+    $('skip').style.visibility=n===undefined?'hidden':'';
+    $('open').hidden=!links;$('open').href=s[4];$('disc').tabIndex=links?-1:0;
+    if(src!==s[4]){src=s[4];if(!links)audio.src=src}
+    if(!$('disc').classList.contains('on'))$('disc').style.setProperty('--p',0);
+    say(i===HOST?'C’est ton tour : passe ton cell à quelqu’un.':links?'L’extrait s’ouvre dans ton navigateur.':'');
+    $('ans').className=shown?'w':'w shut';
+    if(shown){const b=document.createElement('b');b.textContent=s[0];$('ans').replaceChildren(b,s[1]+', '+s[2])}else $('ans').textContent='Voir la réponse';
+  }
+  if(page==='list'){
+    $('songs').textContent=songs?'Cacher les chansons':'Voir les chansons';$('names').className=songs?'songs':'';
+    $('names').replaceChildren(...[...st.q,...all.filter(i=>!st.q.includes(i))].map(i=>{
+      const b=document.createElement('button'),d=st.done[i],now=i===st.q[0],t=[];b.append(P[i][0]);
+      if(d){b.className=d;t.push(d==='ok'?'trouvé':'raté')}else if(now){b.className='now';t.push('en ce moment')}
+      if(songs)t.push(i===HOST&&!d?'surprise, tu joues toi aussi':song(i)[0]+', '+song(i)[1]);
+      if(t.length){const m=document.createElement('small');m.textContent=t.join(' : ');b.append(m)}
+      b.onclick=()=>now?go('play'):act('ce choix',()=>{delete st.done[i];st.q=[i,...st.q.filter(x=>x!==i)]});return b}));
+    $('secs').hidden=links;
+    $('secs').replaceChildren('Durée :',...[5,10,15,30].map(n=>{const b=document.createElement('button');b.textContent=n+' s';b.setAttribute('aria-pressed',st.sec===n);b.onclick=()=>{st.sec=n;save();draw()};return b}));
+  }
+  if(page==='end'){
+    const ok=all.filter(i=>st.done[i]==='ok').length,no=all.filter(i=>st.done[i]==='no');
+    $('score').textContent=ok+' sur '+P.length+' ont trouvé leur chanson.'+(no.length?' Ratés : '+no.map(i=>P[i][0]).join('; ')+'.':'');$('again').hidden=!no.length;
+  }
+}
+function say(t){$('msg').textContent=t;$('msg').hidden=!t}
+async function play(){
+  if(links)return;if($('disc').classList.contains('on'))return stop();
+  stop();const me=run;audio.volume=1;
+  try{if(audio.error)audio.load();audio.currentTime=0;await audio.play()}
+  catch(e){if(me===run&&e.name!=='AbortError')say('L’extrait ne joue pas. Vérifie la connexion Internet, puis réessaie.');return}
+  if(me!==run)return;
+  $('disc').classList.add('on');$('ico').setAttribute('d',STOP);$('disc').setAttribute('aria-label','Arrêter');
+  tick=setInterval(()=>{const c=audio.currentTime,end=Math.min(st.sec,audio.duration||30);
+    $('disc').style.setProperty('--p',Math.min(100,c/end*100));audio.volume=Math.max(0,Math.min(1,(end-c)/.6));
+    if(c>=end-.03||audio.ended)stop()},60);
+}
+const finish=r=>act(P[st.q[0]][0],()=>{st.done[st.q[0]]=r;st.q.shift()});
+function swap(){
+  const i=st.q[0],used=new Set(all.map(k=>st.swap[k]??P[k][1])),want=P[i][2];
+  const f=R.filter(r=>!used.has(r[0])).sort((a,b)=>Math.abs(a[1]-want)-Math.abs(b[1]-want))[0];
+  if(!f)return say('Il n’y a plus de chanson de rechange.');
+  act('l’échange',()=>{st.swap[i]=f[0]});say('Nouvelle chanson prête.');
+}
+$('disc').onclick=play;$('other').onclick=swap;$('ans').onclick=()=>{shown=!shown;const m=$('msg').textContent;draw();say(m)};
+$('yes').onclick=()=>finish('ok');$('no').onclick=()=>finish('no');
+$('skip').onclick=()=>act('le saut',()=>{st.q.push(st.q.shift())});
+$('undo').onclick=$('undo2').onclick=undo;$('menu').onclick=$('menu2').onclick=()=>go('list');$('back').onclick=()=>go('play');
+$('songs').onclick=()=>{songs=!songs;draw()};
+$('mix').onclick=()=>act('le mélange',()=>{for(let i=st.q.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[st.q[i],st.q[j]]=[st.q[j],st.q[i]]}});
+$('reset').onclick=()=>act('la remise à zéro',()=>{st.q=[...all];st.done={};st.swap={}});
+$('again').onclick=()=>act('la 2e chance',()=>{st.q=all.filter(i=>st.done[i]==='no');for(const i of st.q)delete st.done[i]});
+addEventListener('keydown',e=>{if(page!=='play'||e.key!==' '||e.target.closest('button,a'))return;e.preventDefault();play()});
+
+// Là où la page n'a pas le droit de jouer du son externe (page claude.ai), le disque ouvre l'extrait dans le navigateur.
+function useLinks(){return;links=true;draw()}
+addEventListener('securitypolicyviolation',e=>{if(/^media-src|^default-src/.test(e.effectiveDirective||e.violatedDirective))useLinks()});
+const boot=d=>{load(d);go('play');if(location.protocol!=='file:'){const t=new Audio();t.onerror=useLinks;t.preload='metadata';t.src=S[P[0][1]][4]}};
+{ // rafraîchit les adresses des extraits au cas où Apple les change
+  window.extraits=d=>{for(const r of d.results||[])for(const k in S)if(S[k][3]===r.trackId&&r.previewUrl)S[k][4]=r.previewUrl};
+  const j=document.createElement('script');j.src='https://itunes.apple.com/lookup?country=ca&callback=extraits&id='+Object.values(S).map(s=>s[3]).join();document.body.append(j);
+}
+window.claude?.hot?.snapshot?.(()=>st);
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
+}
+</script></body></html>
